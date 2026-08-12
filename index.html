@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Board</title>
+<style>
+  :root {
+    --text: #1a1a1a;
+    --muted: #6b6b6b;
+    --bg: #fdfdfc;
+    --accent: #2f6f4f;
+    --border: #e6e4e0;
+    --row-hover: #f4f3f0;
+    --drafted-bg: #f0efec;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 3rem 1.5rem 4rem;
+  }
+  h1 {
+    font-size: 1.6rem;
+    font-weight: 600;
+    margin: 0 0 0.3rem;
+    letter-spacing: -0.02em;
+  }
+  .subtitle {
+    color: var(--muted);
+    font-size: 0.95rem;
+    margin: 0 0 1.5rem;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-bottom: 1rem;
+  }
+  .controls input[type="text"] {
+    flex: 1;
+    min-width: 160px;
+    padding: 0.5rem 0.7rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.9rem;
+    background: #fff;
+  }
+  .controls select {
+    padding: 0.5rem 0.7rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.9rem;
+    background: #fff;
+  }
+  .count {
+    color: var(--muted);
+    font-size: 0.8rem;
+    margin-bottom: 0.8rem;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+  }
+  thead th {
+    text-align: left;
+    padding: 0.55rem 0.6rem;
+    border-bottom: 2px solid var(--border);
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    white-space: nowrap;
+    user-select: none;
+  }
+  thead th:hover { color: var(--text); }
+  thead th.sorted::after {
+    content: " " attr(data-arrow);
+    color: var(--accent);
+  }
+  tbody td {
+    padding: 0.5rem 0.6rem;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  tbody tr:hover { background: var(--row-hover); }
+  tbody tr.drafted {
+    background: #fdecec;
+    color: #b02a2a;
+    text-decoration: line-through;
+    box-shadow: inset 3px 0 0 #c0392b;
+  }
+  tbody tr.drafted:hover { background: #fbdede; }
+  tbody tr.drafted .player-name { color: #b02a2a; }
+  tbody tr.drafted .pos-badge { opacity: 0.6; }
+  tbody tr.drafted .draft-btn {
+    border-color: #c0392b;
+    color: #c0392b;
+  }
+  .pos-badge {
+    display: inline-block;
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 0.1rem 0.4rem;
+    border-radius: 4px;
+    background: #eee;
+    color: #555;
+  }
+  .pos-QB { background: #fde3e3; color: #b02a2a; }
+  .pos-RB { background: #e2f3e6; color: #1f7a3d; }
+  .pos-WR { background: #e2ecfb; color: #1f4fa3; }
+  .pos-TE { background: #fdeede; color: #b5651d; }
+  .pos-K  { background: #f0e6fb; color: #6a3fa0; }
+  .pos-DST { background: #eee; color: #555; }
+  .player-name { font-weight: 500; }
+  .draft-btn {
+    font-size: 0.72rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: #fff;
+    cursor: pointer;
+    color: var(--muted);
+  }
+  .draft-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .drag-handle {
+    cursor: grab;
+    color: var(--muted);
+    width: 1.2rem;
+    text-align: center;
+    user-select: none;
+  }
+  tbody tr[draggable="true"] { cursor: default; }
+  tbody tr.dragging { opacity: 0.4; }
+  tbody tr.drag-over { box-shadow: inset 0 2px 0 var(--accent); }
+  .change-pos { color: var(--accent); }
+  .change-neg { color: #b02a2a; }
+  footer {
+    margin-top: 2rem;
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+  nav.site-nav {
+    display: flex;
+    gap: 1.2rem;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.8rem;
+  }
+  nav.site-nav a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding-bottom: 0.3rem;
+  }
+  nav.site-nav a.active {
+    color: var(--text);
+    border-bottom: 2px solid var(--accent);
+  }
+  nav.site-nav a:hover { color: var(--text); }
+  .site-title {
+    font-size: 2.1rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin: 0 0 1.5rem;
+    color: var(--text);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="site-title">Fletcher's Big Board Central</p>
+  <nav class="site-nav">
+    <a href="index.html" class="active">My Board</a>
+    <a href="big-boards.html">Big Boards</a>
+  </nav>
+  <h1>My Board</h1>
+  <p class="subtitle">2026 fantasy football rankings &mdash; click a column header to sort, drag the grip to rerank, click Draft to mark a pick.</p>
+
+  <div class="controls">
+    <input type="text" id="search" placeholder="Search player...">
+    <select id="posFilter">
+      <option value="">All Positions</option>
+      <option value="QB">QB</option>
+      <option value="RB">RB</option>
+      <option value="WR">WR</option>
+      <option value="TE">TE</option>
+      <option value="K">K</option>
+      <option value="DST">DST</option>
+    </select>
+    <select id="draftedFilter">
+      <option value="">All Players</option>
+      <option value="available">Available Only</option>
+      <option value="drafted">Drafted Only</option>
+    </select>
+  </div>
+  <div class="count" id="rowCount"></div>
+
+  <table>
+    <thead>
+      <tr>
+        <th></th>
+        <th data-key="New Ranking">New Rank</th>
+        <th data-key="Original Ranking">Original Rank</th>
+        <th data-key="Player">Player</th>
+        <th data-key="Position">Pos</th>
+        <th data-key="Team">Team</th>
+        <th data-key="Bye">Bye</th>
+        <th data-key="Change">Change</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+
+  <footer>304 players &middot; PPR big board</footer>
+</div>
+
+<script>
+const PLAYER_DATA = [{"Original Ranking": 1, "New Ranking": "", "Change": "", "Player": "Jahmyr Gibbs", "Position": "RB", "Team": "DET", "Bye": 6.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 2, "New Ranking": "", "Change": "", "Player": "Bijan Robinson", "Position": "RB", "Team": "ATL", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 3, "New Ranking": "", "Change": "", "Player": "Ja'Marr Chase", "Position": "WR", "Team": "CIN", "Bye": 6.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 4, "New Ranking": "", "Change": "", "Player": "Puka Nacua", "Position": "WR", "Team": "LAR", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 5, "New Ranking": "", "Change": "", "Player": "Christian McCaffrey", "Position": "RB", "Team": "SF", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 6, "New Ranking": "", "Change": "", "Player": "Amon-Ra St. Brown", "Position": "WR", "Team": "DET", "Bye": 6.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 7, "New Ranking": "", "Change": "", "Player": "Jaxon Smith-Njigba", "Position": "WR", "Team": "SEA", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 8, "New Ranking": "", "Change": "", "Player": "Jonathan Taylor", "Position": "RB", "Team": "IND", "Bye": 13.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 9, "New Ranking": "", "Change": "", "Player": "James Cook III", "Position": "RB", "Team": "BUF", "Bye": 7.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 10, "New Ranking": "", "Change": "", "Player": "CeeDee Lamb", "Position": "WR", "Team": "DAL", "Bye": 14.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 11, "New Ranking": "", "Change": "", "Player": "Omarion Hampton", "Position": "RB", "Team": "LAC", "Bye": 7.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 12, "New Ranking": "", "Change": "", "Player": "Ashton Jeanty", "Position": "RB", "Team": "LV", "Bye": 13.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 13, "New Ranking": "", "Change": "", "Player": "Justin Jefferson", "Position": "WR", "Team": "MIN", "Bye": 6.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 14, "New Ranking": "", "Change": "", "Player": "Chase Brown", "Position": "RB", "Team": "CIN", "Bye": 6.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 15, "New Ranking": "", "Change": "", "Player": "Kenneth Walker III", "Position": "RB", "Team": "KC", "Bye": 5.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 16, "New Ranking": "", "Change": "", "Player": "Saquon Barkley", "Position": "RB", "Team": "PHI", "Bye": 10.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 17, "New Ranking": "", "Change": "", "Player": "De'Von Achane", "Position": "RB", "Team": "MIA", "Bye": 6.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 18, "New Ranking": "", "Change": "", "Player": "Drake London", "Position": "WR", "Team": "ATL", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 19, "New Ranking": "", "Change": "", "Player": "Brock Bowers", "Position": "TE", "Team": "LV", "Bye": 13.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 20, "New Ranking": "", "Change": "", "Player": "A.J. Brown", "Position": "WR", "Team": "NE", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 21, "New Ranking": "", "Change": "", "Player": "George Pickens", "Position": "WR", "Team": "DAL", "Bye": 14.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 22, "New Ranking": "", "Change": "", "Player": "Rashee Rice", "Position": "WR", "Team": "KC", "Bye": 5.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 23, "New Ranking": "", "Change": "", "Player": "Derrick Henry", "Position": "RB", "Team": "BAL", "Bye": 13.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 24, "New Ranking": "", "Change": "", "Player": "Nico Collins", "Position": "WR", "Team": "HOU", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 25, "New Ranking": "", "Change": "", "Player": "Trey McBride", "Position": "TE", "Team": "ARI", "Bye": 14.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 26, "New Ranking": "", "Change": "", "Player": "Jeremiyah Love", "Position": "RB", "Team": "ARI", "Bye": 14.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 27, "New Ranking": "", "Change": "", "Player": "DeVonta Smith", "Position": "WR", "Team": "PHI", "Bye": 10.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 28, "New Ranking": "", "Change": "", "Player": "Malik Nabers", "Position": "WR", "Team": "NYG", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 29, "New Ranking": "", "Change": "", "Player": "Josh Allen", "Position": "QB", "Team": "BUF", "Bye": 7.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 30, "New Ranking": "", "Change": "", "Player": "Chris Olave", "Position": "WR", "Team": "NO", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 31, "New Ranking": "", "Change": "", "Player": "Josh Jacobs", "Position": "RB", "Team": "GB", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 32, "New Ranking": "", "Change": "", "Player": "Tee Higgins", "Position": "WR", "Team": "CIN", "Bye": 6.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 33, "New Ranking": "", "Change": "", "Player": "Breece Hall", "Position": "RB", "Team": "NYJ", "Bye": 13.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 34, "New Ranking": "", "Change": "", "Player": "Kyren Williams", "Position": "RB", "Team": "LAR", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 35, "New Ranking": "", "Change": "", "Player": "Jaylen Waddle", "Position": "WR", "Team": "DEN", "Bye": 10.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 36, "New Ranking": "", "Change": "", "Player": "Zay Flowers", "Position": "WR", "Team": "BAL", "Bye": 13.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 37, "New Ranking": "", "Change": "", "Player": "Tetairoa McMillan", "Position": "WR", "Team": "CAR", "Bye": 5.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 38, "New Ranking": "", "Change": "", "Player": "Emeka Egbuka", "Position": "WR", "Team": "TB", "Bye": 10.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 39, "New Ranking": "", "Change": "", "Player": "Colston Loveland", "Position": "TE", "Team": "CHI", "Bye": 10.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 40, "New Ranking": "", "Change": "", "Player": "Javonte Williams", "Position": "RB", "Team": "DAL", "Bye": 14.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 41, "New Ranking": "", "Change": "", "Player": "Garrett Wilson", "Position": "WR", "Team": "NYJ", "Bye": 13.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 42, "New Ranking": "", "Change": "", "Player": "Luther Burden III", "Position": "WR", "Team": "CHI", "Bye": 10.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 43, "New Ranking": "", "Change": "", "Player": "Ladd McConkey", "Position": "WR", "Team": "LAC", "Bye": 7.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 44, "New Ranking": "", "Change": "", "Player": "Cam Skattebo", "Position": "RB", "Team": "NYG", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 45, "New Ranking": "", "Change": "", "Player": "Bucky Irving", "Position": "RB", "Team": "TB", "Bye": 10.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 46, "New Ranking": "", "Change": "", "Player": "Travis Etienne Jr.", "Position": "RB", "Team": "NO", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 47, "New Ranking": "", "Change": "", "Player": "Tyler Warren", "Position": "TE", "Team": "IND", "Bye": 13.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 48, "New Ranking": "", "Change": "", "Player": "DJ Moore", "Position": "WR", "Team": "BUF", "Bye": 7.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 49, "New Ranking": "", "Change": "", "Player": "Lamar Jackson", "Position": "QB", "Team": "BAL", "Bye": 13.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 50, "New Ranking": "", "Change": "", "Player": "Terry McLaurin", "Position": "WR", "Team": "WAS", "Bye": 7.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 51, "New Ranking": "", "Change": "", "Player": "Rome Odunze", "Position": "WR", "Team": "CHI", "Bye": 10.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 52, "New Ranking": "", "Change": "", "Player": "David Montgomery", "Position": "RB", "Team": "HOU", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 53, "New Ranking": "", "Change": "", "Player": "Bhayshul Tuten", "Position": "RB", "Team": "JAX", "Bye": 7.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 54, "New Ranking": "", "Change": "", "Player": "D'Andre Swift", "Position": "RB", "Team": "CHI", "Bye": 10.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 55, "New Ranking": "", "Change": "", "Player": "TreVeyon Henderson", "Position": "RB", "Team": "NE", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 56, "New Ranking": "", "Change": "", "Player": "Davante Adams", "Position": "WR", "Team": "LAR", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 57, "New Ranking": "", "Change": "", "Player": "Quinshon Judkins", "Position": "RB", "Team": "CLE", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 58, "New Ranking": "", "Change": "", "Player": "Drake Maye", "Position": "QB", "Team": "NE", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 59, "New Ranking": "", "Change": "", "Player": "Jayden Daniels", "Position": "QB", "Team": "WAS", "Bye": 7.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 60, "New Ranking": "", "Change": "", "Player": "Christian Watson", "Position": "WR", "Team": "GB", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 61, "New Ranking": "", "Change": "", "Player": "Joe Burrow", "Position": "QB", "Team": "CIN", "Bye": 6.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 62, "New Ranking": "", "Change": "", "Player": "Jalen Hurts", "Position": "QB", "Team": "PHI", "Bye": 10.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 63, "New Ranking": "", "Change": "", "Player": "Mike Evans", "Position": "WR", "Team": "SF", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 64, "New Ranking": "", "Change": "", "Player": "Parker Washington", "Position": "WR", "Team": "JAX", "Bye": 7.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 65, "New Ranking": "", "Change": "", "Player": "Jameson Williams", "Position": "WR", "Team": "DET", "Bye": 6.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 66, "New Ranking": "", "Change": "", "Player": "Brian Thomas Jr.", "Position": "WR", "Team": "JAX", "Bye": 7.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 67, "New Ranking": "", "Change": "", "Player": "Harold Fannin Jr.", "Position": "TE", "Team": "CLE", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 68, "New Ranking": "", "Change": "", "Player": "Sam LaPorta", "Position": "TE", "Team": "DET", "Bye": 6.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 69, "New Ranking": "", "Change": "", "Player": "Chuba Hubbard", "Position": "RB", "Team": "CAR", "Bye": 5.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 70, "New Ranking": "", "Change": "", "Player": "Jadarian Price", "Position": "RB", "Team": "SEA", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 71, "New Ranking": "", "Change": "", "Player": "Carnell Tate", "Position": "WR", "Team": "TEN", "Bye": 9.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 72, "New Ranking": "", "Change": "", "Player": "Marvin Harrison Jr.", "Position": "WR", "Team": "ARI", "Bye": 14.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 73, "New Ranking": "", "Change": "", "Player": "Jordyn Tyson", "Position": "WR", "Team": "NO", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 74, "New Ranking": "", "Change": "", "Player": "Tucker Kraft", "Position": "TE", "Team": "GB", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 75, "New Ranking": "", "Change": "", "Player": "Caleb Williams", "Position": "QB", "Team": "CHI", "Bye": 10.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 76, "New Ranking": "", "Change": "", "Player": "Justin Herbert", "Position": "QB", "Team": "LAC", "Bye": 7.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 77, "New Ranking": "", "Change": "", "Player": "Jaylen Warren", "Position": "RB", "Team": "PIT", "Bye": 9.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 78, "New Ranking": "", "Change": "", "Player": "Rico Dowdle", "Position": "RB", "Team": "PIT", "Bye": 9.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 79, "New Ranking": "", "Change": "", "Player": "Rhamondre Stevenson", "Position": "RB", "Team": "NE", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 80, "New Ranking": "", "Change": "", "Player": "Trevor Lawrence", "Position": "QB", "Team": "JAX", "Bye": 7.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 81, "New Ranking": "", "Change": "", "Player": "Jaxson Dart", "Position": "QB", "Team": "NYG", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 82, "New Ranking": "", "Change": "", "Player": "Alec Pierce", "Position": "WR", "Team": "IND", "Bye": 13.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 83, "New Ranking": "", "Change": "", "Player": "RJ Harvey", "Position": "RB", "Team": "DEN", "Bye": 10.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 84, "New Ranking": "", "Change": "", "Player": "Kyle Pitts Sr.", "Position": "TE", "Team": "ATL", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 85, "New Ranking": "", "Change": "", "Player": "Michael Wilson", "Position": "WR", "Team": "ARI", "Bye": 14.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 86, "New Ranking": "", "Change": "", "Player": "Chris Godwin Jr.", "Position": "WR", "Team": "TB", "Bye": 10.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 87, "New Ranking": "", "Change": "", "Player": "Brock Purdy", "Position": "QB", "Team": "SF", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 88, "New Ranking": "", "Change": "", "Player": "Dak Prescott", "Position": "QB", "Team": "DAL", "Bye": 14.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 89, "New Ranking": "", "Change": "", "Player": "DK Metcalf", "Position": "WR", "Team": "PIT", "Bye": 9.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 90, "New Ranking": "", "Change": "", "Player": "Tony Pollard", "Position": "RB", "Team": "TEN", "Bye": 9.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 91, "New Ranking": "", "Change": "", "Player": "Jonathon Brooks", "Position": "RB", "Team": "CAR", "Bye": 5.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 92, "New Ranking": "", "Change": "", "Player": "Blake Corum", "Position": "RB", "Team": "LAR", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 93, "New Ranking": "", "Change": "", "Player": "Josh Downs", "Position": "WR", "Team": "IND", "Bye": 13.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 94, "New Ranking": "", "Change": "", "Player": "George Kittle", "Position": "TE", "Team": "SF", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 95, "New Ranking": "", "Change": "", "Player": "Makai Lemon", "Position": "WR", "Team": "PHI", "Bye": 10.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 96, "New Ranking": "", "Change": "", "Player": "Stefon Diggs", "Position": "WR", "Team": "WAS", "Bye": 7.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 97, "New Ranking": "", "Change": "", "Player": "Courtland Sutton", "Position": "WR", "Team": "DEN", "Bye": 10.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 98, "New Ranking": "", "Change": "", "Player": "Kyle Monangai", "Position": "RB", "Team": "CHI", "Bye": 10.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 99, "New Ranking": "", "Change": "", "Player": "Rachaad White", "Position": "RB", "Team": "WAS", "Bye": 7.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 100, "New Ranking": "", "Change": "", "Player": "Bo Nix", "Position": "QB", "Team": "DEN", "Bye": 10.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 101, "New Ranking": "", "Change": "", "Player": "Patrick Mahomes II", "Position": "QB", "Team": "KC", "Bye": 5.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 102, "New Ranking": "", "Change": "", "Player": "Matthew Stafford", "Position": "QB", "Team": "LAR", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 103, "New Ranking": "", "Change": "", "Player": "Kyler Murray", "Position": "QB", "Team": "MIN", "Bye": 6.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 104, "New Ranking": "", "Change": "", "Player": "Jared Goff", "Position": "QB", "Team": "DET", "Bye": 6.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 105, "New Ranking": "", "Change": "", "Player": "J.K. Dobbins", "Position": "RB", "Team": "DEN", "Bye": 10.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 106, "New Ranking": "", "Change": "", "Player": "Jordan Mason", "Position": "RB", "Team": "MIN", "Bye": 6.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 107, "New Ranking": "", "Change": "", "Player": "Deebo Samuel Sr.", "Position": "WR", "Team": "SF", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 108, "New Ranking": "", "Change": "", "Player": "Quentin Johnston", "Position": "WR", "Team": "LAC", "Bye": 7.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 109, "New Ranking": "", "Change": "", "Player": "Malik Willis", "Position": "QB", "Team": "MIA", "Bye": 6.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 110, "New Ranking": "", "Change": "", "Player": "Dalton Kincaid", "Position": "TE", "Team": "BUF", "Bye": 7.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 111, "New Ranking": "", "Change": "", "Player": "Michael Pittman Jr.", "Position": "WR", "Team": "PIT", "Bye": 9.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 112, "New Ranking": "", "Change": "", "Player": "Jordan Addison", "Position": "WR", "Team": "MIN", "Bye": 6.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 113, "New Ranking": "", "Change": "", "Player": "Kenny Gainwell", "Position": "RB", "Team": "TB", "Bye": 10.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 114, "New Ranking": "", "Change": "", "Player": "Jacory Croskey-Merritt", "Position": "RB", "Team": "WAS", "Bye": 7.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 115, "New Ranking": "", "Change": "", "Player": "Dallas Goedert", "Position": "TE", "Team": "PHI", "Bye": 10.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 116, "New Ranking": "", "Change": "", "Player": "Mark Andrews", "Position": "TE", "Team": "BAL", "Bye": 13.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 117, "New Ranking": "", "Change": "", "Player": "Tyler Shough", "Position": "QB", "Team": "NO", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 118, "New Ranking": "", "Change": "", "Player": "Zach Charbonnet", "Position": "RB", "Team": "SEA", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 119, "New Ranking": "", "Change": "", "Player": "Chris Rodriguez Jr.", "Position": "RB", "Team": "JAX", "Bye": 7.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 120, "New Ranking": "", "Change": "", "Player": "Jayden Reed", "Position": "WR", "Team": "GB", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 121, "New Ranking": "", "Change": "", "Player": "Jakobi Meyers", "Position": "WR", "Team": "JAX", "Bye": 7.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 122, "New Ranking": "", "Change": "", "Player": "Romeo Doubs", "Position": "WR", "Team": "NE", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 123, "New Ranking": "", "Change": "", "Player": "Isaiah Likely", "Position": "TE", "Team": "NYG", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 124, "New Ranking": "", "Change": "", "Player": "Matthew Golden", "Position": "WR", "Team": "GB", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 125, "New Ranking": "", "Change": "", "Player": "Baker Mayfield", "Position": "QB", "Team": "TB", "Bye": 10.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 126, "New Ranking": "", "Change": "", "Player": "Aaron Jones Sr.", "Position": "RB", "Team": "MIN", "Bye": 6.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 127, "New Ranking": "", "Change": "", "Player": "Keaton Mitchell", "Position": "RB", "Team": "LAC", "Bye": 7.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 128, "New Ranking": "", "Change": "", "Player": "De'Zhaun Stribling", "Position": "WR", "Team": "SF", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 129, "New Ranking": "", "Change": "", "Player": "Jake Ferguson", "Position": "TE", "Team": "DAL", "Bye": 14.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 130, "New Ranking": "", "Change": "", "Player": "Jordan Love", "Position": "QB", "Team": "GB", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 131, "New Ranking": "", "Change": "", "Player": "Travis Kelce", "Position": "TE", "Team": "KC", "Bye": 5.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 132, "New Ranking": "", "Change": "", "Player": "Wan'Dale Robinson", "Position": "WR", "Team": "TEN", "Bye": 9.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 133, "New Ranking": "", "Change": "", "Player": "Cam Ward", "Position": "QB", "Team": "TEN", "Bye": 9.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 134, "New Ranking": "", "Change": "", "Player": "Tank Bigsby", "Position": "RB", "Team": "PHI", "Bye": 10.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 135, "New Ranking": "", "Change": "", "Player": "Tyler Allgeier", "Position": "RB", "Team": "ARI", "Bye": 14.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 136, "New Ranking": "", "Change": "", "Player": "Xavier Worthy", "Position": "WR", "Team": "KC", "Bye": 5.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 137, "New Ranking": "", "Change": "", "Player": "Oronde Gadsden II", "Position": "TE", "Team": "LAC", "Bye": 7.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 138, "New Ranking": "", "Change": "", "Player": "Alvin Kamara", "Position": "RB", "Team": "NO", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 139, "New Ranking": "", "Change": "", "Player": "Isiah Pacheco", "Position": "RB", "Team": "DET", "Bye": 6.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 140, "New Ranking": "", "Change": "", "Player": "Chig Okonkwo", "Position": "TE", "Team": "WAS", "Bye": 7.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 141, "New Ranking": "", "Change": "", "Player": "KC Concepcion", "Position": "WR", "Team": "CLE", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 142, "New Ranking": "", "Change": "", "Player": "Ray Davis", "Position": "RB", "Team": "BUF", "Bye": 7.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 143, "New Ranking": "", "Change": "", "Player": "Tyrone Tracy Jr.", "Position": "RB", "Team": "NYG", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 144, "New Ranking": "", "Change": "", "Player": "Sam Darnold", "Position": "QB", "Team": "SEA", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 145, "New Ranking": "", "Change": "", "Player": "Jayden Higgins", "Position": "WR", "Team": "HOU", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 146, "New Ranking": "", "Change": "", "Player": "Woody Marks", "Position": "RB", "Team": "HOU", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 147, "New Ranking": "", "Change": "", "Player": "Travis Hunter", "Position": "WR", "Team": "JAX", "Bye": 7.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 148, "New Ranking": "", "Change": "", "Player": "Tre Tucker", "Position": "WR", "Team": "LV", "Bye": 13.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 149, "New Ranking": "", "Change": "", "Player": "Tyjae Spears", "Position": "RB", "Team": "TEN", "Bye": 9.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 150, "New Ranking": "", "Change": "", "Player": "Jonah Coleman", "Position": "RB", "Team": "DEN", "Bye": 10.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 151, "New Ranking": "", "Change": "", "Player": "Khalil Shakir", "Position": "WR", "Team": "BUF", "Bye": 7.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 152, "New Ranking": "", "Change": "", "Player": "Jalen Coker", "Position": "WR", "Team": "CAR", "Bye": 5.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 153, "New Ranking": "", "Change": "", "Player": "C.J. Stroud", "Position": "QB", "Team": "HOU", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 154, "New Ranking": "", "Change": "", "Player": "Juwan Johnson", "Position": "TE", "Team": "NO", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 155, "New Ranking": "", "Change": "", "Player": "Rashid Shaheed", "Position": "WR", "Team": "SEA", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 156, "New Ranking": "", "Change": "", "Player": "Dylan Sampson", "Position": "RB", "Team": "CLE", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 157, "New Ranking": "", "Change": "", "Player": "Brenton Strange", "Position": "TE", "Team": "JAX", "Bye": 7.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 158, "New Ranking": "", "Change": "", "Player": "Daniel Jones", "Position": "QB", "Team": "IND", "Bye": 13.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 159, "New Ranking": "", "Change": "", "Player": "Jauan Jennings", "Position": "WR", "Team": "MIN", "Bye": 6.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 160, "New Ranking": "", "Change": "", "Player": "Denzel Boston", "Position": "WR", "Team": "CLE", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 161, "New Ranking": "", "Change": "", "Player": "Jerry Jeudy", "Position": "WR", "Team": "CLE", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 162, "New Ranking": "", "Change": "", "Player": "Hunter Henry", "Position": "TE", "Team": "NE", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 163, "New Ranking": "", "Change": "", "Player": "Houston Texans", "Position": "DST", "Team": "HOU", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 164, "New Ranking": "", "Change": "", "Player": "Bryce Young", "Position": "QB", "Team": "CAR", "Bye": 5.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 165, "New Ranking": "", "Change": "", "Player": "Omar Cooper Jr.", "Position": "WR", "Team": "NYJ", "Bye": 13.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 166, "New Ranking": "", "Change": "", "Player": "Brian Robinson Jr.", "Position": "RB", "Team": "ATL", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 167, "New Ranking": "", "Change": "", "Player": "Jalen McMillan", "Position": "WR", "Team": "TB", "Bye": 10.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 168, "New Ranking": "", "Change": "", "Player": "Adonai Mitchell", "Position": "WR", "Team": "NYJ", "Bye": 13.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 169, "New Ranking": "", "Change": "", "Player": "Dalton Schultz", "Position": "TE", "Team": "HOU", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 170, "New Ranking": "", "Change": "", "Player": "Denver Broncos", "Position": "DST", "Team": "DEN", "Bye": 10.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 171, "New Ranking": "", "Change": "", "Player": "Tre' Harris", "Position": "WR", "Team": "LAC", "Bye": 7.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 172, "New Ranking": "", "Change": "", "Player": "Seattle Seahawks", "Position": "DST", "Team": "SEA", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 173, "New Ranking": "", "Change": "", "Player": "Los Angeles Rams", "Position": "DST", "Team": "LAR", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 174, "New Ranking": "", "Change": "", "Player": "Braelon Allen", "Position": "RB", "Team": "NYJ", "Bye": 13.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 175, "New Ranking": "", "Change": "", "Player": "Ryan Flournoy", "Position": "WR", "Team": "DAL", "Bye": 14.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 176, "New Ranking": "", "Change": "", "Player": "Philadelphia Eagles", "Position": "DST", "Team": "PHI", "Bye": 10.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 177, "New Ranking": "", "Change": "", "Player": "T.J. Hockenson", "Position": "TE", "Team": "MIN", "Bye": 6.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 178, "New Ranking": "", "Change": "", "Player": "Jacoby Brissett", "Position": "QB", "Team": "ARI", "Bye": 14.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 179, "New Ranking": "", "Change": "", "Player": "Brandon Aubrey", "Position": "K", "Team": "DAL", "Bye": 14.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 180, "New Ranking": "", "Change": "", "Player": "Kimani Vidal", "Position": "RB", "Team": "LAC", "Bye": 7.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 181, "New Ranking": "", "Change": "", "Player": "Jalen Nailor", "Position": "WR", "Team": "LV", "Bye": 13.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 182, "New Ranking": "", "Change": "", "Player": "Pittsburgh Steelers", "Position": "DST", "Team": "PIT", "Bye": 9.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 183, "New Ranking": "", "Change": "", "Player": "Kayshon Boutte", "Position": "WR", "Team": "NE", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 184, "New Ranking": "", "Change": "", "Player": "Emmett Johnson", "Position": "RB", "Team": "KC", "Bye": 5.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 185, "New Ranking": "", "Change": "", "Player": "New England Patriots", "Position": "DST", "Team": "NE", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 186, "New Ranking": "", "Change": "", "Player": "Minnesota Vikings", "Position": "DST", "Team": "MIN", "Bye": 6.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 187, "New Ranking": "", "Change": "", "Player": "Jacksonville Jaguars", "Position": "DST", "Team": "JAX", "Bye": 7.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 188, "New Ranking": "", "Change": "", "Player": "James Conner", "Position": "RB", "Team": "ARI", "Bye": 14.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 189, "New Ranking": "", "Change": "", "Player": "Sean Tucker", "Position": "RB", "Team": "TB", "Bye": 10.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 190, "New Ranking": "", "Change": "", "Player": "Los Angeles Chargers", "Position": "DST", "Team": "LAC", "Bye": 7.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 191, "New Ranking": "", "Change": "", "Player": "Dontayvion Wicks", "Position": "WR", "Team": "PHI", "Bye": 10.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 192, "New Ranking": "", "Change": "", "Player": "Calvin Ridley", "Position": "WR", "Team": "TEN", "Bye": 9.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 193, "New Ranking": "", "Change": "", "Player": "Cameron Dicker", "Position": "K", "Team": "LAC", "Bye": 7.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 194, "New Ranking": "", "Change": "", "Player": "AJ Barner", "Position": "TE", "Team": "SEA", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 195, "New Ranking": "", "Change": "", "Player": "Malik Washington", "Position": "WR", "Team": "MIA", "Bye": 6.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 196, "New Ranking": "", "Change": "", "Player": "Ka'imi Fairbairn", "Position": "K", "Team": "HOU", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 197, "New Ranking": "", "Change": "", "Player": "Troy Franklin", "Position": "WR", "Team": "DEN", "Bye": 10.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 198, "New Ranking": "", "Change": "", "Player": "Baltimore Ravens", "Position": "DST", "Team": "BAL", "Bye": 13.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 199, "New Ranking": "", "Change": "", "Player": "Cam Little", "Position": "K", "Team": "JAX", "Bye": 7.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 200, "New Ranking": "", "Change": "", "Player": "Jaylin Noel", "Position": "WR", "Team": "HOU", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 201, "New Ranking": "", "Change": "", "Player": "Pat Bryant", "Position": "WR", "Team": "DEN", "Bye": 10.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 202, "New Ranking": "", "Change": "", "Player": "Jason Myers", "Position": "K", "Team": "SEA", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 203, "New Ranking": "", "Change": "", "Player": "Darnell Mooney", "Position": "WR", "Team": "NYG", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 204, "New Ranking": "", "Change": "", "Player": "Kenyon Sadiq", "Position": "TE", "Team": "NYJ", "Bye": 13.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 205, "New Ranking": "", "Change": "", "Player": "Isaac TeSlaa", "Position": "WR", "Team": "DET", "Bye": 6.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 206, "New Ranking": "", "Change": "", "Player": "Emanuel Wilson", "Position": "RB", "Team": "SEA", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 207, "New Ranking": "", "Change": "", "Player": "Mike Washington Jr.", "Position": "RB", "Team": "LV", "Bye": 13.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 208, "New Ranking": "", "Change": "", "Player": "Eddy Pineiro", "Position": "K", "Team": "SF", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 209, "New Ranking": "", "Change": "", "Player": "Green Bay Packers", "Position": "DST", "Team": "GB", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 210, "New Ranking": "", "Change": "", "Player": "Tyler Loop", "Position": "K", "Team": "BAL", "Bye": 13.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 211, "New Ranking": "", "Change": "", "Player": "Gunnar Helm", "Position": "TE", "Team": "TEN", "Bye": 9.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 212, "New Ranking": "", "Change": "", "Player": "Nicholas Singleton", "Position": "RB", "Team": "TEN", "Bye": 9.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 213, "New Ranking": "", "Change": "", "Player": "Geno Smith", "Position": "QB", "Team": "NYJ", "Bye": 13.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 214, "New Ranking": "", "Change": "", "Player": "Rashod Bateman", "Position": "WR", "Team": "BAL", "Bye": 13.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 215, "New Ranking": "", "Change": "", "Player": "Tank Dell", "Position": "WR", "Team": "HOU", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 216, "New Ranking": "", "Change": "", "Player": "Cooper Kupp", "Position": "WR", "Team": "SEA", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 217, "New Ranking": "", "Change": "", "Player": "Cairo Santos", "Position": "K", "Team": "CHI", "Bye": 10.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 218, "New Ranking": "", "Change": "", "Player": "Kansas City Chiefs", "Position": "DST", "Team": "KC", "Bye": 5.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 219, "New Ranking": "", "Change": "", "Player": "Antonio Williams", "Position": "WR", "Team": "WAS", "Bye": 7.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 220, "New Ranking": "", "Change": "", "Player": "Detroit Lions", "Position": "DST", "Team": "DET", "Bye": 6.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 221, "New Ranking": "", "Change": "", "Player": "Jake Bates", "Position": "K", "Team": "DET", "Bye": 6.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 222, "New Ranking": "", "Change": "", "Player": "Aaron Rodgers", "Position": "QB", "Team": "PIT", "Bye": 9.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 223, "New Ranking": "", "Change": "", "Player": "Evan McPherson", "Position": "K", "Team": "CIN", "Bye": 6.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 224, "New Ranking": "", "Change": "", "Player": "MarShawn Lloyd", "Position": "RB", "Team": "GB", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 225, "New Ranking": "", "Change": "", "Player": "Andy Borregales", "Position": "K", "Team": "NE", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 226, "New Ranking": "", "Change": "", "Player": "Jaydon Blue", "Position": "RB", "Team": "DAL", "Bye": 14.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 227, "New Ranking": "", "Change": "", "Player": "Chase McLaughlin", "Position": "K", "Team": "TB", "Bye": 10.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 228, "New Ranking": "", "Change": "", "Player": "Jaylen Wright", "Position": "RB", "Team": "MIA", "Bye": 6.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 229, "New Ranking": "", "Change": "", "Player": "Harrison Mevis", "Position": "K", "Team": "LAR", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 230, "New Ranking": "", "Change": "", "Player": "Pat Freiermuth", "Position": "TE", "Team": "PIT", "Bye": 9.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 231, "New Ranking": "", "Change": "", "Player": "Terrance Ferguson", "Position": "TE", "Team": "LAR", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 232, "New Ranking": "", "Change": "", "Player": "Germie Bernard", "Position": "WR", "Team": "PIT", "Bye": 9.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 233, "New Ranking": "", "Change": "", "Player": "Cade Otton", "Position": "TE", "Team": "TB", "Bye": 10.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 234, "New Ranking": "", "Change": "", "Player": "Kaytron Allen", "Position": "RB", "Team": "WAS", "Bye": 7.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 235, "New Ranking": "", "Change": "", "Player": "Zachariah Branch", "Position": "WR", "Team": "ATL", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 236, "New Ranking": "", "Change": "", "Player": "Greg Dulcich", "Position": "TE", "Team": "MIA", "Bye": 6.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 237, "New Ranking": "", "Change": "", "Player": "Buffalo Bills", "Position": "DST", "Team": "BUF", "Bye": 7.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 238, "New Ranking": "", "Change": "", "Player": "Chimere Dike", "Position": "WR", "Team": "TEN", "Bye": 9.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 239, "New Ranking": "", "Change": "", "Player": "Cleveland Browns", "Position": "DST", "Team": "CLE", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 240, "New Ranking": "", "Change": "", "Player": "Justice Hill", "Position": "RB", "Team": "BAL", "Bye": 13.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 241, "New Ranking": "", "Change": "", "Player": "Ollie Gordon II", "Position": "RB", "Team": "MIA", "Bye": 6.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 242, "New Ranking": "", "Change": "", "Player": "Evan Engram", "Position": "TE", "Team": "DEN", "Bye": 10.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 243, "New Ranking": "", "Change": "", "Player": "Harrison Butker", "Position": "K", "Team": "KC", "Bye": 5.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 244, "New Ranking": "", "Change": "", "Player": "Keon Coleman", "Position": "WR", "Team": "BUF", "Bye": 7.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 245, "New Ranking": "", "Change": "", "Player": "David Njoku", "Position": "TE", "Team": "LAC", "Bye": 7.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 246, "New Ranking": "", "Change": "", "Player": "Jack Bech", "Position": "WR", "Team": "LV", "Bye": 13.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 247, "New Ranking": "", "Change": "", "Player": "Fernando Mendoza", "Position": "QB", "Team": "LV", "Bye": 13.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 248, "New Ranking": "", "Change": "", "Player": "Isaiah Davis", "Position": "RB", "Team": "NYJ", "Bye": 13.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 249, "New Ranking": "", "Change": "", "Player": "Chris Boswell", "Position": "K", "Team": "PIT", "Bye": 9.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 250, "New Ranking": "", "Change": "", "Player": "Elic Ayomanor", "Position": "WR", "Team": "TEN", "Bye": 9.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 251, "New Ranking": "", "Change": "", "Player": "Colby Parkinson", "Position": "TE", "Team": "LAR", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 252, "New Ranking": "", "Change": "", "Player": "Tory Horton", "Position": "WR", "Team": "SEA", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 253, "New Ranking": "", "Change": "", "Player": "Chris Bell", "Position": "WR", "Team": "MIA", "Bye": 6.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 254, "New Ranking": "", "Change": "", "Player": "George Holani", "Position": "RB", "Team": "SEA", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 255, "New Ranking": "", "Change": "", "Player": "Ty Johnson", "Position": "RB", "Team": "BUF", "Bye": 7.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 256, "New Ranking": "", "Change": "", "Player": "Christian Kirk", "Position": "WR", "Team": "SF", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 257, "New Ranking": "", "Change": "", "Player": "Tua Tagovailoa", "Position": "QB", "Team": "ATL", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 258, "New Ranking": "", "Change": "", "Player": "Demond Claiborne", "Position": "RB", "Team": "MIN", "Bye": 6.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 259, "New Ranking": "", "Change": "", "Player": "Jordan James", "Position": "RB", "Team": "SF", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 260, "New Ranking": "", "Change": "", "Player": "Malachi Fields", "Position": "WR", "Team": "NYG", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 261, "New Ranking": "", "Change": "", "Player": "Elijah Sarratt", "Position": "WR", "Team": "BAL", "Bye": 13.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 262, "New Ranking": "", "Change": "", "Player": "Ted Hurst III", "Position": "WR", "Team": "TB", "Bye": 10.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 263, "New Ranking": "", "Change": "", "Player": "Tyquan Thornton", "Position": "WR", "Team": "KC", "Bye": 5.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 264, "New Ranking": "", "Change": "", "Player": "Chris Brooks", "Position": "RB", "Team": "GB", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 265, "New Ranking": "", "Change": "", "Player": "Marvin Mims Jr.", "Position": "WR", "Team": "DEN", "Bye": 10.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 266, "New Ranking": "", "Change": "", "Player": "DJ Giddens", "Position": "RB", "Team": "IND", "Bye": 13.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 267, "New Ranking": "", "Change": "", "Player": "Samaje Perine", "Position": "RB", "Team": "CIN", "Bye": 6.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 268, "New Ranking": "", "Change": "", "Player": "Darius Slayton", "Position": "WR", "Team": "NYG", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 269, "New Ranking": "", "Change": "", "Player": "Xavier Legette", "Position": "WR", "Team": "CAR", "Bye": 5.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 270, "New Ranking": "", "Change": "", "Player": "Eli Stowers", "Position": "TE", "Team": "PHI", "Bye": 10.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 271, "New Ranking": "", "Change": "", "Player": "Mason Taylor", "Position": "TE", "Team": "NYJ", "Bye": 13.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 272, "New Ranking": "", "Change": "", "Player": "Wil Lutz", "Position": "K", "Team": "DEN", "Bye": 10.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 273, "New Ranking": "", "Change": "", "Player": "Will Reichard", "Position": "K", "Team": "MIN", "Bye": 6.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 274, "New Ranking": "", "Change": "", "Player": "LeQuint Allen Jr.", "Position": "RB", "Team": "JAX", "Bye": 7.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 275, "New Ranking": "", "Change": "", "Player": "Devaughn Vele", "Position": "WR", "Team": "NO", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 276, "New Ranking": "", "Change": "", "Player": "Kaelon Black", "Position": "RB", "Team": "SF", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 277, "New Ranking": "", "Change": "", "Player": "Theo Johnson", "Position": "TE", "Team": "NYG", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 278, "New Ranking": "", "Change": "", "Player": "Atlanta Falcons", "Position": "DST", "Team": "ATL", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 279, "New Ranking": "", "Change": "", "Player": "Kaleb Johnson", "Position": "RB", "Team": "PIT", "Bye": 9.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 280, "New Ranking": "", "Change": "", "Player": "Michael Penix Jr.", "Position": "QB", "Team": "ATL", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 281, "New Ranking": "", "Change": "", "Player": "Trey Benson", "Position": "RB", "Team": "ARI", "Bye": 14.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 282, "New Ranking": "", "Change": "", "Player": "Ja'Kobi Lane", "Position": "WR", "Team": "BAL", "Bye": 13.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 283, "New Ranking": "", "Change": "", "Player": "San Francisco 49ers", "Position": "DST", "Team": "SF", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 284, "New Ranking": "", "Change": "", "Player": "Malik Davis", "Position": "RB", "Team": "DAL", "Bye": 14.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 285, "New Ranking": "", "Change": "", "Player": "Emari Demercado", "Position": "RB", "Team": "KC", "Bye": 5.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 286, "New Ranking": "", "Change": "", "Player": "Hollywood Brown", "Position": "WR", "Team": "PHI", "Bye": 10.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 287, "New Ranking": "", "Change": "", "Player": "Brandon Aiyuk", "Position": "WR", "Team": "SF", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 288, "New Ranking": "", "Change": "", "Player": "Oscar Delp", "Position": "TE", "Team": "NO", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 289, "New Ranking": "", "Change": "", "Player": "Deshaun Watson", "Position": "QB", "Team": "CLE", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 290, "New Ranking": "", "Change": "", "Player": "Shedeur Sanders", "Position": "QB", "Team": "CLE", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 291, "New Ranking": "", "Change": "", "Player": "Kirk Cousins", "Position": "QB", "Team": "LV", "Bye": 13.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 292, "New Ranking": "", "Change": "", "Player": "Keenan Allen", "Position": "WR", "Team": "LAC", "Bye": 7.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 293, "New Ranking": "", "Change": "", "Player": "Mike Gesicki", "Position": "TE", "Team": "CIN", "Bye": 6.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 294, "New Ranking": "", "Change": "", "Player": "Brashard Smith", "Position": "RB", "Team": "KC", "Bye": 5.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 295, "New Ranking": "", "Change": "", "Player": "Devin Singletary", "Position": "RB", "Team": "NYG", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 296, "New Ranking": "", "Change": "", "Player": "Devin Neal", "Position": "RB", "Team": "NO", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 297, "New Ranking": "", "Change": "", "Player": "Kyle Williams", "Position": "WR", "Team": "NE", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 298, "New Ranking": "", "Change": "", "Player": "Mack Hollins", "Position": "WR", "Team": "NE", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 299, "New Ranking": "", "Change": "", "Player": "Kendre Miller", "Position": "RB", "Team": "NO", "Bye": 8.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 300, "New Ranking": "", "Change": "", "Player": "Skyler Bell", "Position": "WR", "Team": "BUF", "Bye": 7.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 301, "New Ranking": "", "Change": "", "Player": "Tyreek Hill", "Position": "WR", "Team": "FA", "Bye": "", "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 302, "New Ranking": "", "Change": "", "Player": "Adam Randall", "Position": "RB", "Team": "BAL", "Bye": 13.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 303, "New Ranking": "", "Change": "", "Player": "Isaiah Bond", "Position": "WR", "Team": "CLE", "Bye": 11.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}, {"Original Ranking": 304, "New Ranking": "", "Change": "", "Player": "Seth McGowan", "Position": "RB", "Team": "IND", "Bye": 13.0, "ADP": "", "Tier": "", "Notes": "", "Drafted": false, "DraftedBy": ""}];
+</script>
+<script>
+let sortKey = "New Ranking";
+let sortDir = 1;
+let draftedSet = new Set();
+let draggedId = null;
+
+const dataById = {};
+PLAYER_DATA.forEach(p => { dataById[p["Original Ranking"]] = p; });
+let manualOrder = PLAYER_DATA.map(p => p["Original Ranking"]);
+
+function loadState() {
+  try {
+    const mo = JSON.parse(localStorage.getItem("ppr_manualOrder"));
+    if (Array.isArray(mo) && mo.length === manualOrder.length) manualOrder = mo;
+  } catch (e) {}
+  try {
+    const d = JSON.parse(localStorage.getItem("ppr_drafted"));
+    if (Array.isArray(d)) draftedSet = new Set(d);
+  } catch (e) {}
+}
+
+function saveState() {
+  localStorage.setItem("ppr_manualOrder", JSON.stringify(manualOrder));
+  localStorage.setItem("ppr_drafted", JSON.stringify([...draftedSet]));
+}
+
+function recomputeRanks() {
+  manualOrder.forEach((id, idx) => {
+    const p = dataById[id];
+    if (!p) return;
+    const rank = idx + 1;
+    p["New Ranking"] = rank;
+    const diff = p["Original Ranking"] - rank;
+    p["Change"] = diff === 0 ? "0" : (diff > 0 ? "+" + diff : String(diff));
+  });
+}
+
+function reorderManual(dragId, targetId, before) {
+  const fromIdx = manualOrder.indexOf(dragId);
+  if (fromIdx === -1) return;
+  manualOrder.splice(fromIdx, 1);
+  let targetIdx = manualOrder.indexOf(targetId);
+  if (targetIdx === -1) targetIdx = manualOrder.length;
+  const insertAt = before ? targetIdx : targetIdx + 1;
+  manualOrder.splice(insertAt, 0, dragId);
+  recomputeRanks();
+  sortKey = "New Ranking";
+  sortDir = 1;
+  saveState();
+  render();
+}
+
+function attachDragEvents(tr, id) {
+  tr.draggable = true;
+  tr.addEventListener("dragstart", e => {
+    draggedId = id;
+    tr.classList.add("dragging");
+    e.dataTransfer.effectAllowed = "move";
+  });
+  tr.addEventListener("dragend", () => {
+    tr.classList.remove("dragging");
+    document.querySelectorAll(".drag-over").forEach(el => el.classList.remove("drag-over"));
+  });
+  tr.addEventListener("dragover", e => {
+    e.preventDefault();
+    if (draggedId === id) return;
+    tr.classList.add("drag-over");
+  });
+  tr.addEventListener("dragleave", () => tr.classList.remove("drag-over"));
+  tr.addEventListener("drop", e => {
+    e.preventDefault();
+    tr.classList.remove("drag-over");
+    if (draggedId === null || draggedId === id) return;
+    const rect = tr.getBoundingClientRect();
+    const before = (e.clientY - rect.top) < rect.height / 2;
+    reorderManual(draggedId, id, before);
+    draggedId = null;
+  });
+}
+
+function render() {
+  const search = document.getElementById("search").value.trim().toLowerCase();
+  const pos = document.getElementById("posFilter").value;
+  const draftedFilter = document.getElementById("draftedFilter").value;
+
+  let rows = PLAYER_DATA.filter(r => {
+    if (search && !r.Player.toLowerCase().includes(search)) return false;
+    if (pos && r.Position !== pos) return false;
+    const isDrafted = draftedSet.has(r["Original Ranking"]);
+    if (draftedFilter === "available" && isDrafted) return false;
+    if (draftedFilter === "drafted" && !isDrafted) return false;
+    return true;
+  });
+
+  rows.sort((a, b) => {
+    let av = a[sortKey], bv = b[sortKey];
+    if (av === "" || av === null || av === undefined) av = sortKey === "Player" ? "" : Infinity;
+    if (bv === "" || bv === null || bv === undefined) bv = sortKey === "Player" ? "" : Infinity;
+    if (typeof av === "string") av = av.toLowerCase();
+    if (typeof bv === "string") bv = bv.toLowerCase();
+    if (av < bv) return -1 * sortDir;
+    if (av > bv) return 1 * sortDir;
+    return 0;
+  });
+
+  const tbody = document.getElementById("tbody");
+  tbody.innerHTML = "";
+  for (const r of rows) {
+    const id = r["Original Ranking"];
+    const tr = document.createElement("tr");
+    const isDrafted = draftedSet.has(id);
+    if (isDrafted) tr.classList.add("drafted");
+    const change = r["Change"];
+    let changeHtml = "";
+    if (change !== "" && change !== undefined && change !== null) {
+      const cls = String(change).startsWith("+") ? "change-pos" : (String(change).startsWith("-") ? "change-neg" : "");
+      changeHtml = `<span class="${cls}">${change}</span>`;
+    }
+    tr.innerHTML = `
+      <td class="drag-handle">&#8942;&#8942;</td>
+      <td>${r["New Ranking"] || ""}</td>
+      <td>${id}</td>
+      <td class="player-name">${r.Player}</td>
+      <td><span class="pos-badge pos-${r.Position}">${r.Position}</span></td>
+      <td>${r.Team || ""}</td>
+      <td>${r.Bye || ""}</td>
+      <td>${changeHtml}</td>
+      <td><button class="draft-btn" data-rank="${id}">${isDrafted ? "Undo" : "Draft"}</button></td>
+    `;
+    attachDragEvents(tr, id);
+    tbody.appendChild(tr);
+  }
+  document.getElementById("rowCount").textContent = `${rows.length} of ${PLAYER_DATA.length} players`;
+
+  document.querySelectorAll("thead th").forEach(th => {
+    th.classList.remove("sorted");
+    if (th.dataset.key === sortKey) {
+      th.classList.add("sorted");
+      th.dataset.arrow = sortDir === 1 ? "↑" : "↓";
+    }
+  });
+
+  tbody.querySelectorAll(".draft-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const rank = Number(btn.dataset.rank);
+      if (draftedSet.has(rank)) draftedSet.delete(rank);
+      else draftedSet.add(rank);
+      saveState();
+      render();
+    });
+  });
+}
+
+document.querySelectorAll("thead th").forEach(th => {
+  th.addEventListener("click", () => {
+    const key = th.dataset.key;
+    if (sortKey === key) sortDir *= -1;
+    else { sortKey = key; sortDir = 1; }
+    render();
+  });
+});
+
+document.getElementById("search").addEventListener("input", render);
+document.getElementById("posFilter").addEventListener("change", render);
+document.getElementById("draftedFilter").addEventListener("change", render);
+
+loadState();
+recomputeRanks();
+render();
+</script>
+</body>
+</html>
